@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Teachable Machine</title>
+
+  <!-- Library AI -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest"></script>
+</head>
+
+<body>
+  <h1>AI Deteksi Gambar 🤖</h1>
+
+  <button onclick="start()">Nyalakan Kamera</button>
+
+  <div id="webcam"></div>
+  <div id="label"></div>
+
+  <script>
+    const URL = "model/"; // folder model
+
+    let model, webcam, labelContainer, maxPredictions;
+
+    async function start() {
+      // Load model
+      model = await tmImage.load(
+        URL + "model.json",
+        URL + "metadata.json"
+      );
+      maxPredictions = model.getTotalClasses();
+
+      // Setup webcam
+      webcam = new tmImage.Webcam(200, 200, true);
+      await webcam.setup();
+      await webcam.play();
+      window.requestAnimationFrame(loop);
+
+      document.getElementById("webcam").appendChild(webcam.canvas);
+      labelContainer = document.getElementById("label");
+
+      for (let i = 0; i < maxPredictions; i++) {
+        labelContainer.appendChild(document.createElement("div"));
+      }
+    }
+
+    async function loop() {
+      webcam.update();
+      await predict();
+      window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+      const prediction = await model.predict(webcam.canvas);
+      for (let i = 0; i < maxPredictions; i++) {
+        const className = prediction[i].className;
+        const prob = (prediction[i].probability * 100).toFixed(2);
+        labelContainer.childNodes[i].innerHTML =
+          className + ": " + prob + "%";
+      }
+    }
+  </script>
+</body>
+</html>
